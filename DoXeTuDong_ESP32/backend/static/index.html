@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Hệ Thống Đỗ Xe Tự Động - ESP32</title>
+  <style>
+    :root { --bg:#0f172a; --card:#1e293b; --line:#334155; --text:#e2e8f0; --muted:#94a3b8; --ok:#22c55e; --bad:#ef4444; --acc:#38bdf8; }
+    * { box-sizing:border-box; font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; }
+    body { margin:0; padding:24px; background:var(--bg); color:var(--text); }
+    .wrap { max-width:1040px; margin:0 auto; }
+    h1 { margin:0 0 6px; font-size:24px; }
+    .sub { color:var(--muted); margin-bottom:20px; font-size:14px; }
+    .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:14px; margin-bottom:20px; }
+    .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; }
+    .num { font-size:30px; font-weight:700; margin-top:6px; }
+    .slots { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:12px; margin-top:12px; }
+    .slot { padding:16px; border-radius:10px; border:1px solid var(--line); text-align:center; font-weight:600; cursor:pointer; }
+    .slot.free { background:rgba(34,197,94,.15); border-color:var(--ok); color:#86efac; }
+    .slot.busy { background:rgba(239,68,68,.15); border-color:var(--bad); color:#fca5a5; }
+    .row { display:flex; gap:10px; flex-wrap:wrap; margin-top:12px; }
+    input, select, button { padding:10px 12px; border-radius:8px; border:1px solid var(--line); background:#0f172a; color:var(--text); font-size:14px; }
+    button { background:var(--acc); color:#0f172a; font-weight:600; border:none; cursor:pointer; }
+    button.out { background:#f59e0b; }
+    table { width:100%; border-collapse:collapse; margin-top:10px; font-size:14px; }
+    th, td { text-align:left; padding:10px 8px; border-bottom:1px solid var(--line); }
+    th { color:var(--muted); font-weight:600; }
+    .badge { padding:3px 8px; border-radius:999px; font-size:12px; font-weight:600; }
+    .b-in { background:rgba(56,189,248,.2); color:#7dd3fc; }
+    .b-out { background:rgba(34,197,94,.2); color:#86efac; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Hệ Thống Đỗ Xe Tự Động (2 ESP32)</h1>
+    <div class="sub">Theo dõi thời gian thực • Quẹt thẻ RFID • Barie Servo • Tự động cập nhật mỗi 2 giây</div>
+
+    <div class="stats">
+      <div class="card"><div class="sub" style="margin:0">Ô còn trống</div><div class="num" id="free">-</div></div>
+      <div class="card"><div class="sub" style="margin:0">Ô đang có xe</div><div class="num" id="occ">-</div></div>
+      <div class="card"><div class="sub" style="margin:0">Xe đang gửi</div><div class="num" id="act">-</div></div>
+      <div class="card"><div class="sub" style="margin:0">Tổng doanh thu</div><div class="num" id="rev">0₫</div></div>
+    </div>
+
+    <div class="card" style="margin-bottom:20px">
+      <strong>Trạng thái 4 ô đỗ</strong> <span class="sub">(bấm vào ô để mô phỏng cảm biến IR)</span>
+      <div class="slots" id="slots"></div>
+    </div>
+
+    <div class="card" style="margin-bottom:20px">
+      <strong>Camera ESP32-CAM</strong> <span class="sub" id="camTime">(đang lấy ảnh trực tiếp từ camera...)</span>
+      <div class="row" style="margin-top:8px">
+        <input id="camIp" value="192.168.1.26" placeholder="IP Camera (VD: 192.168.1.26)" style="width:200px">
+        <button onclick="refreshCam()">Làm mới ảnh</button>
+      </div>
+      <div style="margin-top:12px; text-align:center">
+        <img id="camImg" alt="Ảnh từ ESP32-CAM" style="max-width:100%; max-height:360px; border-radius:10px; border:1px solid var(--line);" />
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:20px">
+      <strong>Mô phỏng quẹt thẻ nhanh</strong>
+      <div class="row">
+        <input id="uid" placeholder="Mã thẻ (VD: A1B2C3D4)" value="TEST01">
+        <select id="plan">
+          <option value="HOURLY">Vé lượt (5.000₫/giờ)</option>
+          <option value="DAILY">Vé ngày (20.000₫/ngày)</option>
+          <option value="MONTHLY">Vé tháng (0₫)</option>
+        </select>
+        <button onclick="doCheckIn()">Xe VÀO</button>
+        <button class="out" onclick="doCheckOut()">Xe RA</button>
+      </div>
+      <div id="msg" class="sub" style="margin:10px 0 0"></div>
+    </div>
+
+    <div class="card">
+      <strong>Lịch sử vào / ra gần đây</strong>
+      <table>
+        <thead><tr><th>Mã thẻ</th><th>Gói vé</th><th>Giờ vào</th><th>Giờ ra</th><th>Phí</th><th>Trạng thái</th></tr></thead>
+        <tbody id="logs"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    const fmtMoney = n => (n || 0).toLocaleString('vi-VN') + '₫';
+    const planLabel = p => ({HOURLY:'Lượt', DAILY:'Ngày', MONTHLY:'Tháng'}[p] || p);
+
+    function refreshCam() {
+      const ip = (document.getElementById('camIp').value || '').trim();
+      if (!ip) return;
+      document.getElementById('camTime').textContent = `(trực tiếp từ http://${ip}/capture)`;
+      document.getElementById('camImg').src = `http://${ip}/capture?t=${Date.now()}`;
+    }
+
+    async function load() {
+      const r = await fetch('/api/state');
+      const d = await r.json();
+      document.getElementById('free').textContent = `${d.free_slots}/${d.total_slots}`;
+      document.getElementById('occ').textContent = d.occupied_slots;
+      document.getElementById('act').textContent = d.active.length;
+      document.getElementById('rev').textContent = fmtMoney(d.revenue);
+
+      const camImg = document.getElementById('camImg');
+      const camTime = document.getElementById('camTime');
+      if (d.latest_image_at) {
+        camTime.textContent = `(tải lên lúc: ${d.latest_image_at.replace('T', ' ')})`;
+        camImg.src = '/api/latest-image?t=' + encodeURIComponent(d.latest_image_at);
+      } else {
+        refreshCam();
+      }
+
+      const slotsEl = document.getElementById('slots');
+      slotsEl.innerHTML = d.slots.map(s => `
+        <div class="slot ${s.occupied ? 'busy' : 'free'}" onclick="toggleSlot('${s.slot_id}', ${!s.occupied})">
+          ${s.slot_id}<br><small>${s.occupied ? 'CÓ XE' : 'TRỐNG'}</small>
+        </div>
+      `).join('');
+
+      document.getElementById('logs').innerHTML = d.logs.map(l => `
+        <tr>
+          <td><b>${l.card_uid}</b></td>
+          <td>${planLabel(l.plan_type)}</td>
+          <td>${(l.time_in || '').replace('T',' ')}</td>
+          <td>${(l.time_out || '-').replace('T',' ')}</td>
+          <td>${l.fee != null ? fmtMoney(l.fee) : '-'}</td>
+          <td><span class="badge ${l.status === 'IN' ? 'b-in' : 'b-out'}">${l.status === 'IN' ? 'ĐANG GỬI' : 'ĐÃ RA'}</span></td>
+        </tr>
+      `).join('');
+    }
+
+    async function toggleSlot(id, occupied) {
+      await fetch('/api/slots', {
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({slots:{[id]: occupied}})
+      });
+      load();
+    }
+
+    async function doCheckIn() {
+      const card_uid = document.getElementById('uid').value.trim();
+      const plan_type = document.getElementById('plan').value;
+      const r = await fetch('/api/checkin', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({card_uid, plan_type})
+      });
+      const d = await r.json();
+      document.getElementById('msg').textContent = r.ok ? `Đã cho xe ${d.card_uid} vào (${planLabel(d.plan_type)})` : (d.detail || 'Lỗi');
+      load();
+    }
+
+    async function doCheckOut() {
+      const card_uid = document.getElementById('uid').value.trim();
+      const r = await fetch('/api/checkout', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({card_uid})
+      });
+      const d = await r.json();
+      document.getElementById('msg').textContent = r.ok ? `Xe ${d.card_uid} ra — Phí: ${fmtMoney(d.fee)}` : (d.detail || 'Lỗi');
+      load();
+    }
+
+    load();
+    setInterval(load, 2000);
+  </script>
+</body>
+</html>

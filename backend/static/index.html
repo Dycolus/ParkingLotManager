@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hệ thống Đỗ xe Tự động - Nhóm 12</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --green: #22c55e;
+      --red: #ef4444;
+      --blue: #3b82f6;
+      --amber: #f59e0b;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 20px; }
+    .container { max-width: 1200px; margin: 0 auto; }
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      border-bottom: 1px solid var(--border); padding-bottom: 14px; margin-bottom: 20px;
+    }
+    header h1 { margin: 0; font-size: 1.5rem; }
+    .team { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 20px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+    .kpi-label { color: var(--muted); font-size: 0.85rem; }
+    .kpi-value { font-size: 1.8rem; font-weight: 700; margin-top: 6px; }
+    .slots-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 20px; }
+    .cams-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-bottom: 20px; }
+    .cam-box { background: #0f172a; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+    .cam-header { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--border); font-weight: 600; font-size: 0.9rem; }
+    .live-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--green); margin-right: 6px; }
+    .cam-feed { width: 100%; height: 260px; object-fit: cover; display: block; background: #020617; }
+    @media (max-width: 900px) { .cams-grid { grid-template-columns: 1fr; } }
+    .slot {
+      border-radius: 10px; padding: 20px; text-align: center; font-weight: 700;
+      border: 2px solid transparent; transition: 0.2s;
+    }
+    .slot.free { background: rgba(34, 197, 94, 0.14); border-color: var(--green); color: #86efac; }
+    .slot.occupied { background: rgba(239, 68, 68, 0.14); border-color: var(--red); color: #fca5a5; }
+    .grid-2 { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; margin-bottom: 20px; }
+    @media (max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } .slots-grid { grid-template-columns: repeat(2, 1fr); } }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td { padding: 10px 8px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { color: var(--muted); font-weight: 600; }
+    .badge { padding: 3px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 600; }
+    .badge.ACTIVE { background: rgba(59, 130, 246, 0.2); color: #93c5fd; }
+    .badge.COMPLETED { background: rgba(34, 197, 94, 0.2); color: #86efac; }
+    .thumb { width: 72px; height: 48px; object-fit: cover; border-radius: 6px; border: 1px solid var(--border); }
+    input, button {
+      width: 100%; padding: 9px 10px; margin-top: 6px; margin-bottom: 10px;
+      border-radius: 6px; border: 1px solid var(--border); background: #0f172a; color: var(--text);
+    }
+    button { background: var(--blue); border: none; font-weight: 600; cursor: pointer; }
+    button:hover { opacity: 0.9; }
+    .msg { font-size: 0.85rem; color: #86efac; min-height: 18px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Hệ thống Đỗ xe Tự động (4 Ô - 2 Cổng Vào/Ra)</h1>
+        <div class="team">Nhóm 12: Phạm Hoàng Duy · Lê Phương Linh · Nguyễn Mai Nhật Hà · Nguyễn Văn Minh</div>
+      </div>
+      <div id="sync-status" class="team">Đang đồng bộ...</div>
+    </header>
+
+    <div class="kpis">
+      <div class="card">
+        <div class="kpi-label">Chỗ trống hiện tại</div>
+        <div class="kpi-value" id="kpi-free">- / -</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Xe đang gửi trong bãi</div>
+        <div class="kpi-value" id="kpi-active">-</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Tổng doanh thu</div>
+        <div class="kpi-value" id="kpi-revenue">0 đ</div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom: 20px;">
+      <h3 style="margin-top:0;">Camera Cổng Vào &amp; Cổng Ra (Real-time)</h3>
+      <div class="cams-grid">
+        <div class="cam-box">
+          <div class="cam-header">
+            <span><span class="live-dot"></span>CAMERA CỔNG VÀO (LIVE)</span>
+            <span class="team">Stream /api/stream/IN</span>
+          </div>
+          <img class="cam-feed" src="/api/stream/IN" alt="Chờ tín hiệu Camera Cổng Vào..." />
+        </div>
+        <div class="cam-box">
+          <div class="cam-header">
+            <span><span class="live-dot"></span>CAMERA CỔNG RA (LIVE)</span>
+            <span class="team">Stream /api/stream/OUT</span>
+          </div>
+          <img class="cam-feed" src="/api/stream/OUT" alt="Chờ tín hiệu Camera Cổng Ra..." />
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom: 20px;">
+      <h3 style="margin-top:0;">Trạng thái 4 ô đỗ (Real-time)</h3>
+      <div class="slots-grid" id="slots-grid"></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card" style="overflow-x:auto;">
+        <h3 style="margin-top:0;">Lịch sử Xe Vào / Ra & Ảnh đối chiếu</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>UID Thẻ</th>
+              <th>Biển số</th>
+              <th>Gói</th>
+              <th>Giờ vào</th>
+              <th>Giờ ra</th>
+              <th>Phí</th>
+              <th>Ảnh vào</th>
+              <th>Ảnh ra</th>
+              <th>Trạng thái</th>
+            </tr>
+          </thead>
+          <tbody id="tickets-body"></tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-top:0;">Đăng ký / Gia hạn Vé tháng (RFID)</h3>
+        <form id="monthly-form">
+          <label>UID Thẻ RFID</label>
+          <input type="text" id="m-uid" placeholder="VD: A1B2C3D4" required />
+          <label>Chủ xe</label>
+          <input type="text" id="m-owner" placeholder="VD: Nguyễn Văn A" required />
+          <label>Biển số</label>
+          <input type="text" id="m-plate" placeholder="VD: 29A-123.45" />
+          <label>Ngày hết hạn</label>
+          <input type="date" id="m-expire" required />
+          <button type="submit">Lưu thẻ tháng</button>
+          <div id="m-msg" class="msg"></div>
+        </form>
+        <h4>Danh sách thẻ tháng</h4>
+        <ul id="monthly-list" style="padding-left:18px; color:var(--muted); font-size:0.85rem;"></ul>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const planLabel = { HOURLY: "Theo lượt", DAILY: "Theo ngày", MONTHLY: "Theo tháng" };
+
+    async function refreshDashboard() {
+      try {
+        const res = await fetch("/api/dashboard");
+        const data = await res.json();
+        document.getElementById("kpi-free").textContent = `${data.free_slots} / ${data.total_slots}`;
+        document.getElementById("kpi-active").textContent = data.active_vehicles;
+        document.getElementById("kpi-revenue").textContent = Number(data.total_revenue).toLocaleString("vi-VN") + " đ";
+        document.getElementById("sync-status").textContent = "Cập nhật: " + new Date().toLocaleTimeString("vi-VN");
+
+        const slotsGrid = document.getElementById("slots-grid");
+        slotsGrid.innerHTML = data.slots.map(s => `
+          <div class="slot ${s.occupied ? "occupied" : "free"}">
+            <div style="font-size:1.2rem;">${s.slot_id}</div>
+            <div style="font-size:0.85rem; margin-top:4px;">${s.occupied ? "CÓ XE" : "TRỐNG"}</div>
+          </div>
+        `).join("");
+
+        const tbody = document.getElementById("tickets-body");
+        tbody.innerHTML = data.tickets.map(t => `
+          <tr>
+            <td>${t.id}</td>
+            <td><code>${t.card_uid}</code></td>
+            <td><b>${t.plate_number || "-"}</b></td>
+            <td>${planLabel[t.plan_type] || t.plan_type}</td>
+            <td>${t.time_in.replace("T", " ")}</td>
+            <td>${t.time_out ? t.time_out.replace("T", " ") : "-"}</td>
+            <td>${Number(t.fee).toLocaleString("vi-VN")} đ</td>
+            <td>${t.image_in_path ? `<a href="${t.image_in_path}" target="_blank"><img class="thumb" src="${t.image_in_path}"/></a>` : "-"}</td>
+            <td>${t.image_out_path ? `<a href="${t.image_out_path}" target="_blank"><img class="thumb" src="${t.image_out_path}"/></a>` : "-"}</td>
+            <td><span class="badge ${t.status}">${t.status}</span></td>
+          </tr>
+        `).join("");
+
+        const mList = document.getElementById("monthly-list");
+        mList.innerHTML = data.monthly_cards.map(c =>
+          `<li><code>${c.card_uid}</code> - ${c.owner_name} (${c.plate_number || "N/A"}) · HSD: ${c.expire_date}</li>`
+        ).join("");
+      } catch (e) {
+        document.getElementById("sync-status").textContent = "Mất kết nối server";
+      }
+    }
+
+    document.getElementById("monthly-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = {
+        card_uid: document.getElementById("m-uid").value,
+        owner_name: document.getElementById("m-owner").value,
+        plate_number: document.getElementById("m-plate").value,
+        expire_date: document.getElementById("m-expire").value,
+      };
+      const res = await fetch("/api/monthly-cards", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      if (res.ok) {
+        document.getElementById("m-msg").textContent = "Đã lưu thẻ tháng thành công!";
+        e.target.reset();
+        refreshDashboard();
+      }
+    });
+
+    refreshDashboard();
+    setInterval(refreshDashboard, 1000);
+  </script>
+</body>
+</html>

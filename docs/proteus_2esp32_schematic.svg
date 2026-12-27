@@ -1,0 +1,236 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1050" width="1600" height="1050" font-family="Consolas, 'Courier New', monospace">
+  <defs>
+    <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">
+      <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#e8e4d8" stroke-width="0.8"/>
+    </pattern>
+    <style>
+      .title { font-size: 20px; font-weight: bold; fill: #000080; }
+      .subtitle { font-size: 12.5px; fill: #333; }
+      .block-title { font-size: 13.5px; font-weight: bold; fill: #800000; }
+      .comp-box { fill: #ffffcc; stroke: #800000; stroke-width: 2; }
+      .ic-box { fill: #fff8dc; stroke: #000080; stroke-width: 2.2; }
+      .pin-txt { font-size: 11px; fill: #000000; font-weight: bold; }
+      .net-lbl { font-size: 11px; font-weight: bold; fill: #006600; }
+      .wire { fill: none; stroke: #008000; stroke-width: 1.8; }
+      .wire-bus { fill: none; stroke: #0000cc; stroke-width: 2.2; }
+      .wire-pwr { fill: none; stroke: #cc0000; stroke-width: 1.8; }
+      .wire-gnd { fill: none; stroke: #333333; stroke-width: 1.8; }
+      .note-box { fill: #f4f8ff; stroke: #336699; stroke-width: 1.5; stroke-dasharray: 5,3; }
+      .note-txt { font-size: 11.5px; fill: #1a3a5c; }
+      .res-box { fill: #ffffff; stroke: #800000; stroke-width: 1.5; }
+      .pin-dot { fill: #008000; }
+    </style>
+  </defs>
+
+  <!-- Proteus Sheet Background -->
+  <rect width="1600" height="1050" fill="#fcfaf2"/>
+  <rect width="1600" height="1050" fill="url(#grid)"/>
+  <rect x="10" y="10" width="1580" height="1030" fill="none" stroke="#000080" stroke-width="2.5"/>
+
+  <!-- Header -->
+  <text x="30" y="40" class="title">SO DO NGUYEN LY PROTEUS 8 - HE THONG DO XE TU DONG (2x ESP32)</text>
+  <text x="30" y="60" class="subtitle">U1 (ESP32 #1): Quan ly Cong Vao / Ra (2x RFID, 2x Servo, 2x IR Gate, Buzzer, COMPIM)  |  U2 (ESP32 #2): Quan ly 4 Slot + 4 Nut Bam + LCD I2C + 4 LED</text>
+
+  <!-- ==================== POWER RAILS ==================== -->
+  <rect x="30" y="74" width="1540" height="48" class="note-box"/>
+  <text x="45" y="95" class="block-title">NGUON CAP CHUNG (POWER &amp; GND):</text>
+  <text x="325" y="95" class="note-txt">+5V (VCC_5V): Cap cho SRV1, SRV2 (MOTOR-PWMSERVO), LCD LM016L + PCF8574, Buzzer (+5V) — Dung nguon 5V/2A rieng cho Servo.</text>
+  <text x="325" y="113" class="note-txt">+3V3 (VCC_3V3): Cap cho RFID1, RFID2, 6x Cam bien IR, R pull-up I2C (4.7k) &amp; Nut bam (10k).  |  GND: Noi chung GND tat ca khoi.</text>
+
+  <!-- ==================== ESP32 #1 (U1) ==================== -->
+  <rect x="285" y="145" width="265" height="515" class="ic-box"/>
+  <text x="325" y="170" class="block-title">U1: ESP32-DEVKIT-V1</text>
+  <text x="330" y="187" class="subtitle">(Dieu khien Cong Vao / Ra)</text>
+
+  <!-- U1 Left Pins -->
+  <text x="295" y="220" class="pin-txt">GPIO18 (SCK)</text>
+  <text x="295" y="245" class="pin-txt">GPIO19 (MISO)</text>
+  <text x="295" y="270" class="pin-txt">GPIO23 (MOSI)</text>
+  <text x="295" y="305" class="pin-txt">GPIO5  (SS_IN)</text>
+  <text x="295" y="330" class="pin-txt">GPIO15 (RST_IN)</text>
+  <text x="295" y="375" class="pin-txt">GPIO32 (SS_OUT)</text>
+  <text x="295" y="400" class="pin-txt">GPIO33 (RST_OUT)</text>
+  <text x="295" y="455" class="pin-txt">GPIO1  (TX0)</text>
+  <text x="295" y="480" class="pin-txt">GPIO3  (RX0)</text>
+  <text x="295" y="545" class="pin-txt">3V3 / VIN (+5V)</text>
+  <text x="295" y="575" class="pin-txt">GND</text>
+
+  <!-- U1 Right Pins -->
+  <text x="442" y="220" class="pin-txt">GPIO13 (PWM)</text>
+  <text x="442" y="250" class="pin-txt">GPIO14 (PWM)</text>
+  <text x="442" y="305" class="pin-txt">GPIO4  (IN)</text>
+  <text x="442" y="335" class="pin-txt">GPIO34 (IN)</text>
+  <text x="442" y="395" class="pin-txt">GPIO2  (OUT)</text>
+  <text x="442" y="520" class="pin-txt">GPIO17 (TX2)</text>
+  <text x="442" y="550" class="pin-txt">GPIO16 (RX2)</text>
+
+  <!-- RFID1 (IN) -->
+  <rect x="30" y="195" width="180" height="150" class="comp-box"/>
+  <text x="42" y="215" class="block-title">RFID1: RC522 (VAO)</text>
+  <text x="42" y="235" class="pin-txt">SCK  ──► GPIO18</text>
+  <text x="42" y="255" class="pin-txt">MISO ──► GPIO19</text>
+  <text x="42" y="275" class="pin-txt">MOSI ──► GPIO23</text>
+  <text x="42" y="295" class="pin-txt">SDA  ──► GPIO5</text>
+  <text x="42" y="315" class="pin-txt">RST  ──► GPIO15</text>
+  <text x="42" y="335" class="note-txt">VCC=+3V3 | GND=GND</text>
+
+  <!-- RFID2 (OUT) -->
+  <rect x="30" y="360" width="180" height="115" class="comp-box"/>
+  <text x="42" y="380" class="block-title">RFID2: RC522 (RA)</text>
+  <text x="42" y="400" class="pin-txt">SCK/MISO/MOSI (chung)</text>
+  <text x="42" y="420" class="pin-txt">SDA  ──► GPIO32</text>
+  <text x="42" y="440" class="pin-txt">RST  ──► GPIO33</text>
+  <text x="42" y="462" class="note-txt">Proteus: Virtual Term</text>
+
+  <!-- COMPIM -->
+  <rect x="30" y="490" width="180" height="95" class="comp-box"/>
+  <text x="42" y="510" class="block-title">J1: COMPIM (9600)</text>
+  <text x="42" y="532" class="pin-txt">RXD ◄──── TX0 (GPIO1)</text>
+  <text x="42" y="552" class="pin-txt">TXD ────► RX0 (GPIO3)</text>
+  <text x="42" y="574" class="note-txt">Noi proteus_bridge.py</text>
+
+  <!-- Power symbols U1 -->
+  <line x1="250" y1="541" x2="285" y2="541" class="wire-pwr"/>
+  <text x="215" y="545" class="block-title">+3V3</text>
+  <line x1="250" y1="571" x2="285" y2="571" class="wire-gnd"/>
+  <text x="218" y="575" class="pin-txt">GND</text>
+
+  <!-- Wires U1 Left -->
+  <line x1="210" y1="216" x2="285" y2="216" class="wire-bus"/>
+  <line x1="210" y1="241" x2="285" y2="241" class="wire-bus"/>
+  <line x1="210" y1="266" x2="285" y2="266" class="wire-bus"/>
+  <line x1="210" y1="301" x2="285" y2="301" class="wire"/>
+  <line x1="210" y1="326" x2="285" y2="326" class="wire"/>
+  <line x1="210" y1="371" x2="285" y2="371" class="wire"/>
+  <line x1="210" y1="396" x2="285" y2="396" class="wire"/>
+  <line x1="210" y1="451" x2="285" y2="451" class="wire"/>
+  <line x1="210" y1="476" x2="285" y2="476" class="wire"/>
+
+  <!-- SRV1 & SRV2 -->
+  <rect x="615" y="195" width="195" height="80" class="comp-box"/>
+  <text x="625" y="215" class="block-title">SRV1 &amp; SRV2 (BARIE)</text>
+  <text x="625" y="233" class="pin-txt">SRV1 (Vao): PWM ◄─ GPIO13</text>
+  <text x="625" y="251" class="pin-txt">SRV2 (Ra):  PWM ◄─ GPIO14</text>
+  <text x="625" y="267" class="note-txt">MOTOR-PWMSERVO (+5V, GND)</text>
+
+  <!-- IR GATE IN / OUT -->
+  <rect x="615" y="288" width="195" height="72" class="comp-box"/>
+  <text x="625" y="307" class="block-title">IR CONG VAO / RA</text>
+  <text x="625" y="325" class="pin-txt">IR_GATE_IN  ──► GPIO4</text>
+  <text x="625" y="343" class="pin-txt">IR_GATE_OUT ──► GPIO34</text>
+  <text x="625" y="355" class="note-txt">Proteus: LOGICSTATE (0=Xe)</text>
+
+  <!-- BUZZER + 2N2222 -->
+  <rect x="615" y="372" width="195" height="82" class="comp-box"/>
+  <text x="625" y="391" class="block-title">BUZZER + Q1 (2N2222)</text>
+  <text x="625" y="409" class="pin-txt">GPIO2 ─[R7 1k]─► Base Q1</text>
+  <text x="625" y="427" class="pin-txt">Collector ──► BUZZER(-)</text>
+  <text x="625" y="445" class="note-txt">BUZZER(+)=+5V | Emitter=GND</text>
+
+  <line x1="550" y1="216" x2="615" y2="216" class="wire"/>
+  <line x1="550" y1="246" x2="615" y2="246" class="wire"/>
+  <line x1="550" y1="301" x2="615" y2="301" class="wire"/>
+  <line x1="550" y1="331" x2="615" y2="331" class="wire"/>
+  <line x1="550" y1="391" x2="615" y2="391" class="wire"/>
+
+  <!-- ==================== UART2 INTER-ESP32 LINK ==================== -->
+  <rect x="605" y="490" width="215" height="90" class="note-box"/>
+  <text x="618" y="510" class="block-title">UART2 LIEN KET 2 ESP32</text>
+  <text x="615" y="528" class="net-lbl">U1_TX2 (17) ──────► U2_RX2 (16)</text>
+  <text x="615" y="553" class="net-lbl">U1_RX2 (16) ◄────── U2_TX2 (17)</text>
+  <text x="615" y="572" class="note-txt">115200 baud | Noi chung GND</text>
+
+  <line x1="550" y1="516" x2="605" y2="516" class="wire-bus"/>
+  <line x1="550" y1="546" x2="605" y2="546" class="wire-bus"/>
+  <line x1="820" y1="516" x2="875" y2="516" class="wire-bus"/>
+  <line x1="820" y1="546" x2="875" y2="546" class="wire-bus"/>
+
+  <!-- ==================== ESP32 #2 (U2) ==================== -->
+  <rect x="875" y="145" width="275" height="515" class="ic-box"/>
+  <text x="910" y="170" class="block-title">U2: ESP32-DEVKIT-V1</text>
+  <text x="895" y="187" class="subtitle">(Quan ly 4 Slot + Nut Bam + LCD)</text>
+
+  <!-- U2 Left Pins -->
+  <text x="885" y="220" class="pin-txt">GPIO34 (IR_S1)</text>
+  <text x="885" y="250" class="pin-txt">GPIO35 (IR_S2)</text>
+  <text x="885" y="280" class="pin-txt">GPIO36 (IR_S3)</text>
+  <text x="885" y="310" class="pin-txt">GPIO39 (IR_S4)</text>
+  <text x="885" y="380" class="pin-txt">GPIO21 (SDA)</text>
+  <text x="885" y="410" class="pin-txt">GPIO22 (SCL)</text>
+  <text x="885" y="520" class="pin-txt">GPIO16 (RX2)</text>
+  <text x="885" y="550" class="pin-txt">GPIO17 (TX2)</text>
+  <text x="885" y="610" class="pin-txt">3V3 / GND</text>
+
+  <!-- U2 Right Pins -->
+  <text x="1032" y="220" class="pin-txt">GPIO14 (MENU)</text>
+  <text x="1032" y="250" class="pin-txt">GPIO27 (UP)</text>
+  <text x="1032" y="280" class="pin-txt">GPIO26 (DOWN)</text>
+  <text x="1032" y="310" class="pin-txt">GPIO25 (OK)</text>
+  <text x="1032" y="380" class="pin-txt">GPIO18 (LED1)</text>
+  <text x="1032" y="410" class="pin-txt">GPIO19 (LED2)</text>
+  <text x="1032" y="440" class="pin-txt">GPIO23 (LED3)</text>
+  <text x="1032" y="470" class="pin-txt">GPIO5  (LED4)</text>
+
+  <!-- 4x IR SLOTS -->
+  <rect x="615" y="128" width="195" height="60" class="comp-box"/>
+  <text x="625" y="146" class="block-title">4x IR SLOT (LOGICSTATE)</text>
+  <text x="625" y="163" class="pin-txt">S1..S4: 0 = Co xe | 1 = Trong</text>
+  <text x="625" y="180" class="note-txt">Noi GPIO 34, 35, 36, 39 (U2)</text>
+
+  <polyline points="810,145 835,145 835,216 875,216" class="wire"/>
+  <polyline points="810,155 845,155 845,246 875,246" class="wire"/>
+  <polyline points="810,165 855,165 855,276 875,276" class="wire"/>
+  <polyline points="810,175 865,175 865,306 875,306" class="wire"/>
+
+  <!-- LCD 16x2 I2C (PCF8574 + LM016L) -->
+  <rect x="575" y="595" width="260" height="105" class="comp-box"/>
+  <text x="588" y="615" class="block-title">LCD 16x2 I2C: PCF8574 + LM016L</text>
+  <text x="588" y="633" class="pin-txt">SDA ◄──► GPIO21 (+ R5 4.7k len +3V3)</text>
+  <text x="588" y="651" class="pin-txt">SCL ◄──► GPIO22 (+ R6 4.7k len +3V3)</text>
+  <text x="588" y="669" class="note-txt">PCF8574: P0-P2=RS,RW,E | P4-P7=D4-D7</text>
+  <text x="588" y="687" class="note-txt">A0=A1=A2=GND (0x20) | VDD=+5V</text>
+
+  <polyline points="835,629 852,629 852,376 875,376" class="wire-bus"/>
+  <polyline points="835,647 862,647 862,406 875,406" class="wire-bus"/>
+
+  <!-- 4x BUTTONS + Pull-up resistors -->
+  <rect x="1220" y="195" width="340" height="145" class="comp-box"/>
+  <text x="1235" y="216" class="block-title">4x NUT BAM (BUTTON - ACTIVE LOW)</text>
+  <text x="1235" y="238" class="pin-txt">SW1 (MENU) ──► GPIO14  (+ R1 10k len +3V3)</text>
+  <text x="1235" y="263" class="pin-txt">SW2 (UP)   ──► GPIO27  (+ R2 10k len +3V3)</text>
+  <text x="1235" y="288" class="pin-txt">SW3 (DOWN) ──► GPIO26  (+ R3 10k len +3V3)</text>
+  <text x="1235" y="313" class="pin-txt">SW4 (OK)   ──► GPIO25  (+ R4 10k len +3V3)</text>
+  <text x="1235" y="332" class="note-txt">1 dau nut bam noi GND (INPUT_PULLUP)</text>
+
+  <line x1="1150" y1="216" x2="1220" y2="216" class="wire"/>
+  <line x1="1150" y1="246" x2="1220" y2="246" class="wire"/>
+  <line x1="1150" y1="276" x2="1220" y2="276" class="wire"/>
+  <line x1="1150" y1="306" x2="1220" y2="306" class="wire"/>
+
+  <!-- 4x LED SLOT INDICATORS -->
+  <rect x="1220" y="355" width="340" height="135" class="comp-box"/>
+  <text x="1235" y="376" class="block-title">4x LED BAO TRANG THAI SLOT</text>
+  <text x="1235" y="398" class="pin-txt">GPIO18 ──[R8  220]──► LED1 (Slot 1) ──► GND</text>
+  <text x="1235" y="423" class="pin-txt">GPIO19 ──[R9  220]──► LED2 (Slot 2) ──► GND</text>
+  <text x="1235" y="448" class="pin-txt">GPIO23 ──[R10 220]──► LED3 (Slot 3) ──► GND</text>
+  <text x="1235" y="473" class="pin-txt">GPIO5  ──[R11 220]──► LED4 (Slot 4) ──► GND</text>
+
+  <line x1="1150" y1="376" x2="1220" y2="376" class="wire"/>
+  <line x1="1150" y1="406" x2="1220" y2="406" class="wire"/>
+  <line x1="1150" y1="436" x2="1220" y2="436" class="wire"/>
+  <line x1="1150" y1="466" x2="1220" y2="466" class="wire"/>
+
+  <!-- ==================== PROTEUS SIMULATION NOTES ==================== -->
+  <rect x="30" y="715" width="1540" height="305" class="note-box"/>
+  <text x="45" y="742" class="block-title">HUONG DAN VE &amp; MO PHONG CHINH XAC TRONG PROTEUS 8 PROFESSIONAL:</text>
+  <text x="45" y="768" class="note-txt">1. TEN LINH KIEN CHINH XAC TRONG PROTEUS 8:</text>
+  <text x="65" y="790" class="note-txt">• Vi dieu khien: ESP32-DEVKIT-V1 (ve nguyen ly) hoac 2x ARDUINO MEGA 2560 / UNO neu can chay mo phong VSM.</text>
+  <text x="65" y="810" class="note-txt">• LCD I2C: LM016L + PCF8574 (P0=RS, P1=RW, P2=E, P4..P7=D4..D7; A0=A1=A2=GND =&gt; 0x20, hoac PCF8574A =&gt; 0x38).</text>
+  <text x="65" y="830" class="note-txt">• Cam bien IR (6 cai): LOGICSTATE (0 = co xe, 1 = trong). Luu y GPIO 34, 35, 36, 39 la INPUT-ONLY, khong co pull-up noi.</text>
+  <text x="65" y="850" class="note-txt">• Servo Barie (2 cai): MOTOR-PWMSERVO (+5V, GND, chan tin hieu noi GPIO13 va GPIO14).</text>
+  <text x="65" y="870" class="note-txt">• RFID RC522 (2 cai): Proteus khong co model VSM cho RC522; ve header SPI de noi mach that, mo phong bang VIRTUAL TERMINAL / COMPIM.</text>
+  <text x="45" y="902" class="note-txt">2. GIAO THUC UART2 GIUA ESP32 #1 VA ESP32 #2 (115200 baud):</text>
+  <text x="65" y="924" class="note-txt">• ESP32 #2 gui dinh ky sang ESP32 #1: "SLOTS:1,0,1,0;FREE:2;PLAN:HOURLY\n"</text>
+  <text x="65" y="944" class="note-txt">• ESP32 #1 kiem tra FREE &gt; 0 truoc khi mo barie vao; gui lenh hien thi LCD sang ESP32 #2: "LCD:XIN MOI VAO|UID:A1B2C3D4\n"</text>
+  <text x="45" y="976" class="note-txt">3. LUU Y QUAN TRONG: Khong dung GPIO6-11 (Flash SPI) va tranh GPIO12 (Strapping). Bat buoc noi chung GND giua U1, U2, nguon 5V va nguon 3.3V.</text>
+</svg>

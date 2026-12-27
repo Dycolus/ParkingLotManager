@@ -1,40 +1,53 @@
-# Hệ Thống Đỗ Xe Tự Động — Nhóm 12 (ESP32)
+# Hệ thống Đỗ xe Tự động — Nhóm 12
 
-## Thành viên nhóm
+**Thành viên Nhóm 12:**
 - Phạm Hoàng Duy
 - Lê Phương Linh
 - Nguyễn Mai Nhật Hà
 - Nguyễn Văn Minh
 
 ## Cấu trúc thư mục
-- `esp32_cum_cong/esp32_cum_cong.ino` — **ESP1** (`ESP32 Dev Module`): Cụm Cổng VÀO/RA + LCD 16x2 I2C + 2 RFID RC522 + 2 Servo MG90S + 2 IR cổng + Buzzer + nhận ESP-NOW từ ESP2.
-- `esp32_bai_do/esp32_bai_do.ino` — **ESP2** (`ESP32 Dev Module`): Cụm Bãi đỗ 5 ô (`S1–S5`) + 3 nút Menu (`LÊN`, `XUỐNG`, `OK`) gửi ESP-NOW sang ESP1 và HTTP lên Web.
-- `esp32_cam/esp32_cam.ino` — **ESP32-CAM** (`AI Thinker ESP32-CAM`): Chụp ảnh gửi về Web Dashboard & xem trực tiếp tại `http://<IP-CAM>/`.
-- `backend/` — Server Web Dashboard FastAPI (`app.py`, `static/index.html`, `requirements.txt`).
+- `backend/`: Server Python (**FastAPI + SQLite**) phục vụ Web Dashboard, lưu ảnh vào/ra và quản lý vé lượt/ngày/tháng.
+  - `app/main.py`, `app/database.py`: REST API & SQLite.
+  - `static/index.html`: Giao diện Web Dashboard real-time.
+  - `proteus_bridge.py`: Cầu nối Serial (`COMPIM`) từ mô phỏng Proteus sang FastAPI.
+  - `tests/test_api.py`: Bộ kiểm thử tự động API bằng `pytest`.
+- `firmware/esp32_main/esp32_main.ino`: Code ESP32 trung tâm (LCD 16x2 I2C, 4 nút bấm, 2x RFID RC522, 6x IR, 2x Servo, Buzzer).
+- `firmware/esp32_cam/esp32_cam.ino`: Code ESP32-CAM chụp ảnh gửi về Backend.
 
-## Sơ đồ chân
-
-### ESP1 (`esp32_cum_cong.ino`)
-- **LCD 16x2 I2C:** `SDA=D21`, `SCL=D22`, `VCC=5V`, `GND=GND`
-- **SPI chung 2 RFID (chỉ dùng `3.3V`!):** `SCK=D18`, `MISO=D19`, `MOSI=D23`, `3.3V=3V3`, `GND=GND`
-- **RFID Cổng VÀO:** `SDA=D5`, `RST=D4`
-- **RFID Cổng RA:** `SDA=D13`, `RST=D14`
-- **Servo Cổng VÀO:** `D26` (`5V`, `GND`)
-- **Servo Cổng RA:** `D27` (`5V`, `GND`)
-- **IR Cổng VÀO:** `D32` (`LOW = có xe`)
-- **IR Cổng RA:** `D33` (`LOW = có xe`)
-- **Buzzer:** `D2`
-
-### ESP2 (`esp32_bai_do.ino`)
-- **5 cảm biến IR (`S1–S5`):** `S1=RX2 (16)`, `S2=TX2 (17)`, `S3=D18`, `S4=D19`, `S5=D5` (`VCC=3V3`, `GND=GND`)
-- **3 nút bấm Menu (kéo xuống `GND`):** `LÊN=D15`, `XUỐNG=D4`, `OK=D23`
-
-## Cách chạy Web Dashboard
+## 1. Chạy Backend & Web Dashboard (Laptop/PC)
 ```powershell
-cd backend
+cd d:\EmbedSystem\backend
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe -m uvicorn app:app --host 0.0.0.0 --port 8000
+.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 ```
 Mở trình duyệt tại `http://127.0.0.1:8000`.
-*(Đảm bảo sửa `WIFI_SSID`, `WIFI_PASS`, `API_BASE` giống nhau trong cả 3 file `.ino` theo mạng Wi-Fi 2.4GHz đang dùng.)*
+
+## 2. Chạy kiểm thử tự động (Pytest)
+```powershell
+cd d:\EmbedSystem\backend
+pytest -v
+```
+
+## 3. Nạp Firmware ESP32 & ESP32-CAM (Arduino IDE)
+Cài các thư viện qua Library Manager:
+- `LiquidCrystal I2C` (Frank de Brabander)
+- `MFRC522` (GithubCommunity)
+- `ESP32Servo` (Kevin Harrington)
+
+Cập nhật `WIFI_SSID`, `WIFI_PASS`, `API_BASE` (IP LAN của Laptop), `CAM_IN_URL`, `CAM_OUT_URL` trước khi nạp.
+
+## 4. Phân chia công việc Nhóm 12
+| Thành viên | Vai trò & Nhiệm vụ chính |
+| :--- | :--- |
+| **Phạm Hoàng Duy** | Nhóm trưởng, lập trình `esp32_main.ino` (FSM, LCD, RFID, Servo, HTTP), ghép nối phần cứng trung tâm & xử lý lỗi. |
+| **Lê Phương Linh** | Xây dựng Backend FastAPI + SQLite (`backend/app/`), Web Dashboard (`static/index.html`), kiểm thử `pytest` & cầu nối `proteus_bridge.py`. |
+| **Nguyễn Mai Nhật Hà** | Lắp ráp mô hình sa bàn 4 ô, gá cảm biến IR/Servo/RFID, thiết kế nguồn 5V/3.3V và nạp/cân chỉnh `esp32_cam.ino`. |
+| **Nguyễn Văn Minh** | Vẽ & chạy mô phỏng Proteus 8 (tổng thể & từng giai đoạn), thực hiện kiểm thử kịch bản End-to-End, viết báo cáo & làm slide bảo vệ. |
+
+## 4. Mô phỏng Proteus 8 với `COMPIM`
+1. Vẽ mạch với `ARDUINO MEGA 2560` (hoặc `UNO`), `LM016L` + `PCF8574`, `DS1307`, `MOTOR-PWMSERVO`, `BUTTON`, `LOGICSTATE`, `VIRTUAL TERMINAL` (giả lập RFID), và `COMPIM`.
+2. Tạo cặp cổng COM ảo `COM1 <-> COM2`.
+3. Chạy `python proteus_bridge.py --port COM2 --baud 9600 --api http://127.0.0.1:8000` để đồng bộ trực tiếp mô phỏng Proteus lên Web Dashboard.
